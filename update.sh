@@ -31,16 +31,21 @@ else
   fi
 fi
 
-# Restart however it's running.
-if systemctl list-unit-files 2>/dev/null | grep -q "^${SERVICE_NAME}.service"; then
+# Restart however it's running. Detect the unit with `systemctl cat` (exit 0 iff
+# a unit file exists) — `list-unit-files | grep` can miss it when systemctl
+# truncates the unit column, which silently skipped the restart before.
+if systemctl cat "${SERVICE_NAME}.service" >/dev/null 2>&1; then
   echo "• Restarting service ${SERVICE_NAME}…"
   sudo systemctl restart "${SERVICE_NAME}"
   sleep 1
-  systemctl is-active --quiet "${SERVICE_NAME}" && echo "  ✓ running" || {
-    echo "  ✗ not running — check: journalctl -u ${SERVICE_NAME} -n 30 --no-pager"; exit 1;
-  }
+  if systemctl is-active --quiet "${SERVICE_NAME}"; then
+    echo "  ✓ running build ${AFTER:0:7}"
+  else
+    echo "  ✗ not running — check: journalctl -u ${SERVICE_NAME} -n 30 --no-pager"; exit 1
+  fi
 else
-  echo "• No systemd service found. Restart manually: npm start"
+  echo "• No systemd service found (looked for ${SERVICE_NAME}.service)."
+  echo "  Restart manually, or (re)install the service with: ./install.sh"
 fi
 
 echo "Done."

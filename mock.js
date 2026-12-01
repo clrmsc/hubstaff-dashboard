@@ -87,10 +87,7 @@ export function getMockReport(monthStr) {
     const activity = workedDays.length
       ? Math.round(workedDays.reduce((s, d) => s + d.activity * d.hours, 0) / (hours || 1))
       : 0;
-    // simulate Hubstaff per-member hourly rate for some people, null for others
-    const rateOptions = [800, 1000, 1200, 1500, null, 900, null, 1100];
-    const rate = rateOptions[i % rateOptions.length];
-    return { id: i + 1, name, avatar: null, hours, activity, days: workedDays.length, project, rate, daily: perDay };
+    return { id: i + 1, name, avatar: null, hours, activity, days: workedDays.length, project, daily: perDay };
   });
 
   return { source: "mock", month, updatedAt: now.toISOString(), people };

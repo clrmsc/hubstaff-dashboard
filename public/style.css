@@ -332,7 +332,7 @@ body {
   padding: 4px 6px;
   font-size: 12px;
 }
-.row-rate.from-hub {
+.row-rate.custom {
   border-color: rgba(46, 168, 168, 0.55);
 }
 /* hide number spinners */

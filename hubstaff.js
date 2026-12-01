@@ -390,9 +390,6 @@ export async function getMonthlyReport(monthStr) {
       const a = agg.get(id);
       let topProj = null, best = -1;
       for (const [pid, tr] of a.projTracked) if (tr > best) { best = tr; topProj = pid; }
-      // Hubstaff per-member hourly pay rate (only when configured as hourly — a monthly
-      // salary isn't an hourly rate). Falls back to the UI default in the frontend.
-      const payRate = mem.pay_period === "hourly" && mem.pay_rate ? Number(mem.pay_rate) : null;
       // per-day breakdown for the whole month (day 1..lastDay)
       const perDay = [];
       for (let day = 1; day <= lastDay; day++) {
@@ -413,7 +410,6 @@ export async function getMonthlyReport(monthStr) {
         activity: a.tracked ? Math.round((a.overall / a.tracked) * 100) : 0,
         days: a.days.size,
         project: topProj ? projects.get(topProj) || null : null,
-        rate: Number.isFinite(payRate) && payRate > 0 ? payRate : null,
         daily: perDay,
       };
     })

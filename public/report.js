@@ -57,11 +57,10 @@ function loadOverrides() {
 function saveOverrides(o) {
   try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(o)); } catch {}
 }
-// Effective rate: your override wins, else Hubstaff's rate, else the default.
+// Effective rate: your per-person value if set, else the default rate.
 function rateFor(p) {
   const ov = state.overrides[p.id];
   if (Number.isFinite(ov) && ov >= 0) return ov;
-  if (Number.isFinite(p.rate) && p.rate > 0) return p.rate;
   return state.rate;
 }
 // compact hours for a tiny cell: "6.3" or "10"
@@ -244,14 +243,15 @@ function row(p, rank, maxH) {
   inp.type = "number";
   inp.min = "0";
   inp.step = "50";
-  inp.className = "rate-input row-rate" + (Number.isFinite(p.rate) && p.rate > 0 ? " from-hub" : "");
+  inp.className = "rate-input row-rate" + (Number.isFinite(state.overrides[p.id]) ? " custom" : "");
   inp.value = rateFor(p);
-  inp.title = Number.isFinite(p.rate) && p.rate > 0 ? "From Hubstaff — edit to override" : "Default rate — edit to set";
+  inp.title = "Hourly rate for this person — edit to set";
   const applyEarned = () => { earnedCell.textContent = fmtMoney(p.hours * rateFor(p)); };
   inp.oninput = () => {
     const v = Number(inp.value);
     if (inp.value === "" || !Number.isFinite(v)) delete state.overrides[p.id];
     else state.overrides[p.id] = v;
+    inp.classList.toggle("custom", Number.isFinite(state.overrides[p.id]));
     saveOverrides(state.overrides);
     applyEarned();
     updateTotalEarned();

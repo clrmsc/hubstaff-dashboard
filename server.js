@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile, writeFile } from "node:fs/promises";
+import { execSync } from "node:child_process";
 import dotenv from "dotenv";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -91,6 +92,25 @@ function sanitizeSettings(body) {
   return s;
 }
 
+// Deployed version — git short hash + commit date, read once at startup. Lets you
+// confirm at a glance whether `./update.sh` actually pulled the latest build on the Pi.
+function getVersion() {
+  try {
+    const commit = execSync("git rev-parse --short HEAD", { cwd: __dirname }).toString().trim();
+    const date = execSync('git log -1 --format=%cd --date=format:"%Y-%m-%d %H:%M"', {
+      cwd: __dirname,
+    })
+      .toString()
+      .trim()
+      .replace(/"/g, "");
+    return { commit, date };
+  } catch {
+    return { commit: "unknown", date: "" };
+  }
+}
+const VERSION = getVersion();
+app.get("/api/version", (req, res) => res.json(VERSION));
+
 app.get("/api/settings", (req, res) => res.json(settings));
 
 app.put("/api/settings", async (req, res) => {
@@ -108,6 +128,6 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.listen(PORT, () => {
   console.log(
-    `Dashboard on http://localhost:${PORT}  (source: ${USE_MOCK ? "MOCK" : "Hubstaff API"})`
+    `Dashboard on http://localhost:${PORT}  (source: ${USE_MOCK ? "MOCK" : "Hubstaff API"}, version: ${VERSION.commit} ${VERSION.date})`
   );
 });

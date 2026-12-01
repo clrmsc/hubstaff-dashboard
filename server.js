@@ -69,11 +69,17 @@ app.get("/api/report", async (req, res) => {
 const SETTINGS_FILE = path.join(__dirname, ".settings.json");
 const DEFAULT_SETTINGS = { rate: 1000, usd: 90, overrides: {}, cur: {} };
 let settings = { ...DEFAULT_SETTINGS };
+// Whether the server has ever had settings saved. When false, the server is
+// UNCONFIGURED: clients must NOT treat its defaults as authoritative (that once
+// clobbered rates that lived only in a browser's localStorage). Instead the
+// first client to load seeds the server from its own localStorage.
+let settingsSaved = false;
 
 try {
   settings = { ...DEFAULT_SETTINGS, ...JSON.parse(await readFile(SETTINGS_FILE, "utf8")) };
+  settingsSaved = true;
 } catch {
-  /* no settings file yet — use defaults */
+  /* no settings file yet — stays unconfigured until a client seeds it */
 }
 
 function sanitizeSettings(body) {
@@ -111,13 +117,14 @@ function getVersion() {
 const VERSION = getVersion();
 app.get("/api/version", (req, res) => res.json(VERSION));
 
-app.get("/api/settings", (req, res) => res.json(settings));
+app.get("/api/settings", (req, res) => res.json({ ...settings, saved: settingsSaved }));
 
 app.put("/api/settings", async (req, res) => {
   settings = sanitizeSettings(req.body);
   try {
     await writeFile(SETTINGS_FILE, JSON.stringify(settings, null, 2));
-    res.json(settings);
+    settingsSaved = true;
+    res.json({ ...settings, saved: true });
   } catch (err) {
     console.error("[settings] save failed:", err.message);
     res.status(500).json({ error: err.message });

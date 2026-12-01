@@ -409,6 +409,14 @@ async function syncSettings() {
     const r = await fetch("/api/settings", { cache: "no-store" });
     if (!r.ok) return;
     const s = await r.json();
+    if (!s.saved) {
+      // Server was never configured. Do NOT pull its defaults (that would wipe
+      // rates that currently live only in this browser's localStorage). Instead
+      // seed the server from whatever we have locally.
+      pushSettings();
+      return;
+    }
+    // Server is the source of truth now.
     if (Number.isFinite(s.rate) && s.rate >= 0) state.rate = s.rate;
     if (Number.isFinite(s.usd) && s.usd > 0) state.usd = s.usd;
     if (s.overrides && typeof s.overrides === "object") state.overrides = s.overrides;

@@ -315,7 +315,7 @@ body {
 .rthead,
 .rrow {
   display: grid;
-  grid-template-columns: 28px minmax(100px, 150px) 1fr 92px 46px 36px 78px 92px;
+  grid-template-columns: 28px minmax(96px, 140px) 1fr 88px 44px 34px 100px 92px;
   align-items: center;
   gap: 10px;
   padding: 0 18px;
@@ -326,11 +326,35 @@ body {
 }
 .rate-cell {
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 .row-rate {
-  width: 66px;
+  width: 60px;
   padding: 4px 6px;
   font-size: 12px;
+}
+.cur-toggle {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+.cur-toggle:hover {
+  background: var(--line);
+}
+.cur-toggle.usd {
+  color: #fff;
+  background: var(--green-dim);
+  border-color: var(--green-dim);
 }
 .row-rate.custom {
   border-color: rgba(46, 168, 168, 0.55);
@@ -523,13 +547,18 @@ body.report .app {
   }
   body.report .rthead,
   body.report .rrow {
-    grid-template-columns: 44px minmax(160px, 210px) 1fr 140px 66px 48px 104px 130px;
+    grid-template-columns: 44px minmax(150px, 200px) 1fr 140px 64px 46px 130px 130px;
     padding: 0 28px;
     gap: 14px;
   }
   body.report .row-rate {
-    width: 84px;
+    width: 76px;
     font-size: 14px;
+  }
+  body.report .cur-toggle {
+    width: 28px;
+    height: 30px;
+    font-size: 15px;
   }
   body.report .rate-input {
     width: 90px;

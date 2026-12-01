@@ -27,6 +27,11 @@
           <input id="rate" class="rate-input" type="number" min="0" step="50" inputmode="numeric" />
           <span class="rate-unit">₽/h</span>
         </div>
+        <div class="rate">
+          <label class="rate-label" for="usd">USD</label>
+          <input id="usd" class="rate-input" type="number" min="0" step="1" inputmode="numeric" />
+          <span class="rate-unit">₽/$</span>
+        </div>
         <div class="sort">
           <span class="sort-label">Sort:</span>
           <button id="sort-hours" class="pillbtn active" data-sort="hours">Hours</button>
@@ -45,7 +50,7 @@
           <div class="col-num">Hours</div>
           <div class="col-num">Act.</div>
           <div class="col-num">Days</div>
-          <div class="col-num">Rate ₽/h</div>
+          <div class="col-num">Rate /h</div>
           <div class="col-num">Earned</div>
         </div>
         <div id="rows" class="tbody">

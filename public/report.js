@@ -34,8 +34,9 @@ function pillClass(a) {
   if (a > 50) return "green";
   return "orange";
 }
-function fmtMoney(v) {
-  return Math.round(v).toLocaleString("ru-RU") + " ₽";
+function fmtMoney(v, cur) {
+  const n = Math.round(v).toLocaleString("ru-RU");
+  return cur === "USD" ? n + " $" : n + " ₽";
 }
 const RATE_KEY = "hub_report_rate";
 function loadRate() {
@@ -62,6 +63,37 @@ function rateFor(p) {
   const ov = state.overrides[p.id];
   if (Number.isFinite(ov) && ov >= 0) return ov;
   return state.rate;
+}
+
+// Per-person currency (RUB default, USD when toggled), persisted.
+const CUR_KEY = "hub_report_cur";
+function loadCur() {
+  try { return JSON.parse(localStorage.getItem(CUR_KEY)) || {}; } catch { return {}; }
+}
+function saveCur(o) {
+  try { localStorage.setItem(CUR_KEY, JSON.stringify(o)); } catch {}
+}
+function curFor(p) {
+  return state.cur[p.id] === "USD" ? "USD" : "RUB";
+}
+
+// USD→RUB exchange rate (rubles per 1 dollar), persisted.
+const USD_KEY = "hub_report_usd";
+function loadUsd() {
+  try {
+    const s = Number(localStorage.getItem(USD_KEY));
+    if (Number.isFinite(s) && s > 0) return s;
+  } catch {}
+  return 90;
+}
+function saveUsd(v) {
+  try { localStorage.setItem(USD_KEY, String(v)); } catch {}
+}
+
+// A person's earnings converted to rubles (for the grand total).
+function earnedRub(p) {
+  const amt = p.hours * rateFor(p);
+  return curFor(p) === "USD" ? amt * state.usd : amt;
 }
 // compact hours for a tiny cell: "6.3" or "10"
 function hCompact(h) {
@@ -105,11 +137,15 @@ let state = {
   sort: "hours",
   rate: loadRate(),
   overrides: loadOverrides(),
+  cur: loadCur(),
+  usd: loadUsd(),
   data: null,
 };
 
 const rateInput = document.getElementById("rate");
 rateInput.value = state.rate;
+const usdInput = document.getElementById("usd");
+usdInput.value = state.usd;
 
 function sortPeople(people) {
   const arr = [...people];
@@ -134,7 +170,7 @@ function render() {
     ? Math.round(people.reduce((s, p) => s + p.activity * p.hours, 0) / (totalHours || 1))
     : 0;
   summaryEl.innerHTML = "";
-  const earnedTile = tile(fmtMoney(people.reduce((s, p) => s + p.hours * rateFor(p), 0)), "total earned");
+  const earnedTile = tile(fmtMoney(people.reduce((s, p) => s + earnedRub(p), 0), "RUB"), "total earned (₽)");
   earnedTile.querySelector(".tval").id = "total-earned-val";
   summaryEl.append(
     tile(people.length, "people"),
@@ -173,7 +209,7 @@ function updateTotalEarned() {
   const el = document.getElementById("total-earned-val");
   if (!el || !state.data) return;
   const ppl = state.data.people || [];
-  el.textContent = fmtMoney(ppl.reduce((s, p) => s + p.hours * rateFor(p), 0));
+  el.textContent = fmtMoney(ppl.reduce((s, p) => s + earnedRub(p), 0), "RUB");
 }
 
 function tile(value, label) {
@@ -236,17 +272,25 @@ function row(p, rank, maxH) {
   const earnedCell = document.createElement("div");
   earnedCell.className = "col-num earned";
 
-  // per-person rate input (seeded from Hubstaff / override / default)
+  // per-person rate input + currency toggle (₽ / $)
   const rateCell = document.createElement("div");
   rateCell.className = "col-num rate-cell";
   const inp = document.createElement("input");
   inp.type = "number";
   inp.min = "0";
-  inp.step = "50";
+  inp.step = "10";
   inp.className = "rate-input row-rate" + (Number.isFinite(state.overrides[p.id]) ? " custom" : "");
   inp.value = rateFor(p);
   inp.title = "Hourly rate for this person — edit to set";
-  const applyEarned = () => { earnedCell.textContent = fmtMoney(p.hours * rateFor(p)); };
+  const curBtn = document.createElement("button");
+  curBtn.className = "cur-toggle";
+  const applyCurBtn = () => {
+    const usd = curFor(p) === "USD";
+    curBtn.textContent = usd ? "$" : "₽";
+    curBtn.classList.toggle("usd", usd);
+    curBtn.title = usd ? "US dollars — click for rubles" : "Rubles — click for dollars";
+  };
+  const applyEarned = () => { earnedCell.textContent = fmtMoney(p.hours * rateFor(p), curFor(p)); };
   inp.oninput = () => {
     const v = Number(inp.value);
     if (inp.value === "" || !Number.isFinite(v)) delete state.overrides[p.id];
@@ -256,7 +300,16 @@ function row(p, rank, maxH) {
     applyEarned();
     updateTotalEarned();
   };
-  rateCell.appendChild(inp);
+  curBtn.onclick = () => {
+    if (curFor(p) === "USD") delete state.cur[p.id];
+    else state.cur[p.id] = "USD";
+    saveCur(state.cur);
+    applyCurBtn();
+    applyEarned();
+    updateTotalEarned();
+  };
+  rateCell.append(inp, curBtn);
+  applyCurBtn();
   applyEarned();
 
   r.append(rk, member, dayGrid(p.daily || []), hoursCell, actCell, daysCell, rateCell, earnedCell);
@@ -283,6 +336,12 @@ rateInput.oninput = () => {
   state.rate = Number.isFinite(v) && v >= 0 ? v : 0;
   saveRate(state.rate);
   render();
+};
+usdInput.oninput = () => {
+  const v = Number(usdInput.value);
+  state.usd = Number.isFinite(v) && v > 0 ? v : 0;
+  saveUsd(state.usd);
+  updateTotalEarned();
 };
 const sortBtns = document.querySelectorAll(".sort .pillbtn");
 sortBtns.forEach((btn) => {

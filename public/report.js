@@ -139,6 +139,7 @@ let state = {
   overrides: loadOverrides(),
   cur: loadCur(),
   usd: loadUsd(),
+  expanded: new Set(), // person ids whose per-project breakdown is open
   data: null,
 };
 
@@ -196,7 +197,15 @@ function render() {
     rowsEl.innerHTML = '<div class="empty">No tracked time this month</div>';
   } else {
     const maxH = Math.max(...people.map((p) => p.hours), 1);
-    people.forEach((p, i) => rowsEl.appendChild(row(p, i + 1, maxH)));
+    people.forEach((p, i) => {
+      const r = row(p, i + 1, maxH);
+      rowsEl.appendChild(r);
+      // keep an open breakdown open across re-renders (sort / rate edits)
+      if (state.expanded.has(p.id) && Array.isArray(p.projects) && p.projects.length > 1) {
+        r.classList.add("expanded");
+        r.after(buildDetail(p));
+      }
+    });
   }
 
   const t = new Date(d.updatedAt || Date.now());
@@ -221,16 +230,62 @@ function tile(value, label) {
   return el;
 }
 
+// Per-project breakdown panel shown under a row when expanded.
+function buildDetail(p) {
+  const d = document.createElement("div");
+  d.className = "proj-detail";
+  const maxH = Math.max(...p.projects.map((x) => x.hours), 1);
+  for (const pr of p.projects) {
+    const row = document.createElement("div");
+    row.className = "pd-row";
+
+    const nm = document.createElement("div");
+    nm.className = "pd-name";
+    nm.textContent = pr.name;
+    nm.title = pr.name;
+
+    const barWrap = document.createElement("div");
+    barWrap.className = "pd-bar";
+    const fill = document.createElement("i");
+    fill.style.width = Math.max(3, (pr.hours / maxH) * 100) + "%";
+    barWrap.appendChild(fill);
+
+    const hrs = document.createElement("div");
+    hrs.className = "pd-hours";
+    hrs.textContent = fmtHours(pr.hours);
+
+    const act = document.createElement("div");
+    act.className = "pd-act";
+    const pill = document.createElement("span");
+    pill.className = "pill " + pillClass(pr.activity);
+    pill.textContent = pr.activity + "%";
+    act.appendChild(pill);
+
+    const dys = document.createElement("div");
+    dys.className = "pd-days";
+    dys.textContent = pr.days + " d";
+
+    row.append(nm, barWrap, hrs, act, dys);
+    d.appendChild(row);
+  }
+  return d;
+}
+
 function row(p, rank, maxH) {
   const r = document.createElement("div");
   r.className = "row rrow";
+  const multi = Array.isArray(p.projects) && p.projects.length > 1;
 
   const rk = document.createElement("div");
   rk.className = "col-rank rank";
   rk.textContent = rank;
 
   const member = document.createElement("div");
-  member.className = "member";
+  member.className = "member" + (multi ? " clickable" : "");
+  const caret = document.createElement("span");
+  caret.className = "caret" + (multi ? "" : " hidden");
+  caret.textContent = "▸";
+  member.appendChild(caret);
   const info = document.createElement("div");
   info.className = "info";
   const name = document.createElement("div");
@@ -240,10 +295,26 @@ function row(p, rank, maxH) {
   if (p.project) {
     const proj = document.createElement("div");
     proj.className = "proj";
-    proj.textContent = p.project;
+    proj.textContent = multi ? `${p.projects.length} projects · ${p.project}` : p.project;
     info.appendChild(proj);
   }
   member.appendChild(info);
+
+  if (multi) {
+    const toggle = () => {
+      const isOpen = r.nextElementSibling && r.nextElementSibling.classList.contains("proj-detail");
+      if (isOpen) {
+        r.nextElementSibling.remove();
+        r.classList.remove("expanded");
+        state.expanded.delete(p.id);
+      } else {
+        r.after(buildDetail(p));
+        r.classList.add("expanded");
+        state.expanded.add(p.id);
+      }
+    };
+    member.onclick = toggle;
+  }
 
   // hours cell with a proportional bar
   const hoursCell = document.createElement("div");

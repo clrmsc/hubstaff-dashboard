@@ -479,6 +479,73 @@ body {
   font-size: 14px;
 }
 
+/* expandable per-project breakdown */
+.member.clickable {
+  cursor: pointer;
+}
+.caret {
+  flex: 0 0 auto;
+  width: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  transition: transform 0.15s ease;
+  user-select: none;
+}
+.caret.hidden {
+  visibility: hidden;
+}
+.rrow.expanded .caret {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+.member.clickable:hover .name {
+  color: #fff;
+}
+.member.clickable:hover .caret {
+  color: var(--accent);
+}
+
+.proj-detail {
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 18px 10px 44px;
+}
+.pd-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) 1fr 90px 58px 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+.pd-name {
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pd-bar {
+  height: 6px;
+  background: var(--bar-bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.pd-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 3px;
+}
+.pd-hours {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-days {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+
 /* activity pill (report) */
 .pill {
   display: inline-block;
@@ -606,6 +673,23 @@ body.report .app {
     font-size: 14px;
     min-width: 52px;
     padding: 4px 10px;
+  }
+  body.report .caret {
+    width: 16px;
+    font-size: 13px;
+  }
+  body.report .proj-detail {
+    padding: 8px 28px 12px 62px;
+  }
+  body.report .pd-row {
+    grid-template-columns: minmax(160px, 280px) 1fr 120px 72px 56px;
+  }
+  body.report .pd-name,
+  body.report .pd-hours {
+    font-size: 15px;
+  }
+  body.report .pd-days {
+    font-size: 14px;
   }
 }
 

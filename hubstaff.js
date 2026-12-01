@@ -366,7 +366,7 @@ export async function getMonthlyReport(monthStr) {
   const agg = new Map();
   const ensure = (id) => {
     if (!agg.has(id))
-      agg.set(id, { tracked: 0, overall: 0, days: new Set(), projTracked: new Map(), byDay: new Map() });
+      agg.set(id, { tracked: 0, overall: 0, days: new Set(), projAgg: new Map(), byDay: new Map() });
     return agg.get(id);
   };
   for (const mem of members) ensure(mem.user_id);
@@ -376,7 +376,14 @@ export async function getMonthlyReport(monthStr) {
     a.tracked += tr;
     a.overall += d.overall || 0;
     if (tr > 0) a.days.add(d.date);
-    if (d.project_id) a.projTracked.set(d.project_id, (a.projTracked.get(d.project_id) || 0) + tr);
+    // per-project breakdown (hours + activity + distinct days)
+    if (d.project_id) {
+      const pa = a.projAgg.get(d.project_id) || { tracked: 0, overall: 0, days: new Set() };
+      pa.tracked += tr;
+      pa.overall += d.overall || 0;
+      if (tr > 0) pa.days.add(d.date);
+      a.projAgg.set(d.project_id, pa);
+    }
     const c = a.byDay.get(d.date) || { tracked: 0, overall: 0 };
     c.tracked += tr;
     c.overall += d.overall || 0;
@@ -388,8 +395,17 @@ export async function getMonthlyReport(monthStr) {
       const id = mem.user_id;
       const u = users.get(id) || {};
       const a = agg.get(id);
-      let topProj = null, best = -1;
-      for (const [pid, tr] of a.projTracked) if (tr > best) { best = tr; topProj = pid; }
+      // per-project breakdown, biggest first
+      const projList2 = [...a.projAgg.entries()]
+        .map(([pid, pa]) => ({
+          name: projects.get(pid) || `Project ${pid}`,
+          hours: +(pa.tracked / 3600).toFixed(2),
+          activity: pa.tracked ? Math.round((pa.overall / pa.tracked) * 100) : 0,
+          days: pa.days.size,
+        }))
+        .filter((p) => p.hours > 0)
+        .sort((x, z) => z.hours - x.hours);
+      const topProj = projList2[0] ? projList2[0].name : null;
       // per-day breakdown for the whole month (day 1..lastDay)
       const perDay = [];
       for (let day = 1; day <= lastDay; day++) {
@@ -409,7 +425,8 @@ export async function getMonthlyReport(monthStr) {
         hours: +(a.tracked / 3600).toFixed(2),
         activity: a.tracked ? Math.round((a.overall / a.tracked) * 100) : 0,
         days: a.days.size,
-        project: topProj ? projects.get(topProj) || null : null,
+        project: topProj,
+        projects: projList2,
         daily: perDay,
       };
     })

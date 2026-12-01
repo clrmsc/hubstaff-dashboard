@@ -277,7 +277,11 @@ function buildDetail(p) {
     dys.className = "pd-days";
     dys.textContent = pr.days + " d";
 
-    row.append(nm, barWrap, hrs, act, dys);
+    const earned = document.createElement("div");
+    earned.className = "pd-earned";
+    earned.textContent = fmtMoney(pr.hours * rateFor(p), curFor(p));
+
+    row.append(nm, barWrap, hrs, act, dys, earned);
     d.appendChild(row);
   }
   return d;
@@ -375,6 +379,14 @@ function row(p, rank, maxH) {
     curBtn.title = usd ? "US dollars — click for rubles" : "Rubles — click for dollars";
   };
   const applyEarned = () => { earnedCell.textContent = fmtMoney(p.hours * rateFor(p), curFor(p)); };
+  // if this row's per-project breakdown is open, rebuild it so project earnings
+  // follow the new rate/currency
+  const refreshDetail = () => {
+    const det = r.nextElementSibling;
+    if (r.classList.contains("expanded") && det && det.classList.contains("proj-detail")) {
+      det.replaceWith(buildDetail(p));
+    }
+  };
   inp.oninput = () => {
     const v = Number(inp.value);
     if (inp.value === "" || !Number.isFinite(v)) delete state.overrides[p.id];
@@ -383,6 +395,7 @@ function row(p, rank, maxH) {
     saveOverrides(state.overrides);
     pushSettings();
     applyEarned();
+    refreshDetail();
     updateTotalEarned();
   };
   curBtn.onclick = () => {
@@ -392,6 +405,7 @@ function row(p, rank, maxH) {
     pushSettings();
     applyCurBtn();
     applyEarned();
+    refreshDetail();
     updateTotalEarned();
   };
   rateCell.append(inp, curBtn);

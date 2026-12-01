@@ -520,7 +520,7 @@ body {
 }
 .pd-row {
   display: grid;
-  grid-template-columns: minmax(120px, 220px) 1fr 90px 58px 44px;
+  grid-template-columns: minmax(120px, 220px) 1fr 90px 58px 44px 96px;
   align-items: center;
   gap: 10px;
   padding: 5px 0;
@@ -552,6 +552,12 @@ body {
   font-size: 12px;
   color: var(--muted);
   text-align: right;
+}
+.pd-earned {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
 }
 
 /* activity pill (report) */
@@ -690,10 +696,11 @@ body.report .app {
     padding: 8px 28px 12px 62px;
   }
   body.report .pd-row {
-    grid-template-columns: minmax(160px, 280px) 1fr 120px 72px 56px;
+    grid-template-columns: minmax(160px, 280px) 1fr 120px 72px 56px 130px;
   }
   body.report .pd-name,
-  body.report .pd-hours {
+  body.report .pd-hours,
+  body.report .pd-earned {
     font-size: 15px;
   }
   body.report .pd-days {

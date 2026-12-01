@@ -77,6 +77,18 @@ function curFor(p) {
   return state.cur[p.id] === "USD" ? "USD" : "RUB";
 }
 
+// Which people's per-project breakdown is open (by user id), persisted.
+const EXPANDED_KEY = "hub_report_expanded";
+function loadExpanded() {
+  try {
+    const a = JSON.parse(localStorage.getItem(EXPANDED_KEY));
+    return new Set(Array.isArray(a) ? a : []);
+  } catch { return new Set(); }
+}
+function saveExpanded(set) {
+  try { localStorage.setItem(EXPANDED_KEY, JSON.stringify([...set])); } catch {}
+}
+
 // USD→RUB exchange rate (rubles per 1 dollar), persisted.
 const USD_KEY = "hub_report_usd";
 function loadUsd() {
@@ -139,7 +151,7 @@ let state = {
   overrides: loadOverrides(),
   cur: loadCur(),
   usd: loadUsd(),
-  expanded: new Set(), // person ids whose per-project breakdown is open
+  expanded: loadExpanded(), // person ids whose per-project breakdown is open
   data: null,
 };
 
@@ -312,6 +324,7 @@ function row(p, rank, maxH) {
         r.classList.add("expanded");
         state.expanded.add(p.id);
       }
+      saveExpanded(state.expanded);
     };
     member.onclick = toggle;
   }

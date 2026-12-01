@@ -34,6 +34,20 @@ function pillClass(a) {
   if (a > 50) return "green";
   return "orange";
 }
+function fmtMoney(v) {
+  return Math.round(v).toLocaleString("ru-RU") + " ₽";
+}
+const RATE_KEY = "hub_report_rate";
+function loadRate() {
+  try {
+    const s = Number(localStorage.getItem(RATE_KEY));
+    if (Number.isFinite(s) && s > 0) return s;
+  } catch {}
+  return 1000;
+}
+function saveRate(v) {
+  try { localStorage.setItem(RATE_KEY, String(v)); } catch {}
+}
 // compact hours for a tiny cell: "6.3" or "10"
 function hCompact(h) {
   if (h <= 0) return "";
@@ -71,7 +85,10 @@ function dayGrid(daily) {
 
 // Default to the previous (last completed) month — e.g. in October it opens September.
 // Use the ‹ › arrows to switch to the current month or further back.
-let state = { month: shiftMonth(thisMonth(), -1), sort: "hours", data: null };
+let state = { month: shiftMonth(thisMonth(), -1), sort: "hours", rate: loadRate(), data: null };
+
+const rateInput = document.getElementById("rate");
+rateInput.value = state.rate;
 
 function sortPeople(people) {
   const arr = [...people];
@@ -99,7 +116,8 @@ function render() {
   summaryEl.append(
     tile(people.length, "people"),
     tile(fmtHours(totalHours), "total hours"),
-    tile(avgAct + "%", "avg activity")
+    tile(avgAct + "%", "avg activity"),
+    tile(fmtMoney(totalHours * state.rate), "total earned")
   );
 
   // day-number header above the grid
@@ -185,7 +203,11 @@ function row(p, rank, maxH) {
   daysCell.className = "col-num days";
   daysCell.textContent = p.days;
 
-  r.append(rk, member, dayGrid(p.daily || []), hoursCell, actCell, daysCell);
+  const earnedCell = document.createElement("div");
+  earnedCell.className = "col-num earned";
+  earnedCell.textContent = fmtMoney(p.hours * state.rate);
+
+  r.append(rk, member, dayGrid(p.daily || []), hoursCell, actCell, daysCell, earnedCell);
   return r;
 }
 
@@ -204,6 +226,12 @@ async function load() {
 
 prevBtn.onclick = () => { state.month = shiftMonth(state.month, -1); load(); };
 nextBtn.onclick = () => { if (state.month < thisMonth()) { state.month = shiftMonth(state.month, 1); load(); } };
+rateInput.oninput = () => {
+  const v = Number(rateInput.value);
+  state.rate = Number.isFinite(v) && v >= 0 ? v : 0;
+  saveRate(state.rate);
+  render();
+};
 const sortBtns = document.querySelectorAll(".sort .pillbtn");
 sortBtns.forEach((btn) => {
   btn.onclick = () => {

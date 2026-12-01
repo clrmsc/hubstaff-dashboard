@@ -315,10 +315,42 @@ body {
 .rthead,
 .rrow {
   display: grid;
-  grid-template-columns: 28px minmax(120px, 170px) 1fr 110px 54px 44px;
+  grid-template-columns: 28px minmax(110px, 160px) 1fr 100px 50px 40px 96px;
   align-items: center;
   gap: 10px;
   padding: 0 18px;
+}
+.earned {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* hourly-rate input */
+.rate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rate-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rate-input {
+  width: 76px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+}
+.rate-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.rate-unit {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 /* per-day activity grid (between member and hours) */
@@ -470,9 +502,20 @@ body.report .app {
   }
   body.report .rthead,
   body.report .rrow {
-    grid-template-columns: 44px minmax(180px, 230px) 1fr 150px 76px 60px;
+    grid-template-columns: 44px minmax(170px, 220px) 1fr 150px 72px 54px 130px;
     padding: 0 28px;
     gap: 14px;
+  }
+  body.report .rate-input {
+    width: 90px;
+    font-size: 15px;
+  }
+  body.report .rate-label,
+  body.report .rate-unit {
+    font-size: 15px;
+  }
+  body.report .earned {
+    font-size: 17px;
   }
   body.report .dnum {
     font-size: 12px;

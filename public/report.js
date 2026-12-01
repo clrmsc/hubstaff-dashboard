@@ -381,6 +381,7 @@ function row(p, rank, maxH) {
     else state.overrides[p.id] = v;
     inp.classList.toggle("custom", Number.isFinite(state.overrides[p.id]));
     saveOverrides(state.overrides);
+    pushSettings();
     applyEarned();
     updateTotalEarned();
   };
@@ -388,6 +389,7 @@ function row(p, rank, maxH) {
     if (curFor(p) === "USD") delete state.cur[p.id];
     else state.cur[p.id] = "USD";
     saveCur(state.cur);
+    pushSettings();
     applyCurBtn();
     applyEarned();
     updateTotalEarned();
@@ -398,6 +400,43 @@ function row(p, rank, maxH) {
 
   r.append(rk, member, dayGrid(p.daily || []), hoursCell, actCell, daysCell, rateCell, earnedCell);
   return r;
+}
+
+// --- server-side settings (rates/currency/usd) so they persist on the Pi and
+// are shared across every device/kiosk, not just this browser's localStorage ---
+async function syncSettings() {
+  try {
+    const r = await fetch("/api/settings", { cache: "no-store" });
+    if (!r.ok) return;
+    const s = await r.json();
+    if (Number.isFinite(s.rate) && s.rate >= 0) state.rate = s.rate;
+    if (Number.isFinite(s.usd) && s.usd > 0) state.usd = s.usd;
+    if (s.overrides && typeof s.overrides === "object") state.overrides = s.overrides;
+    if (s.cur && typeof s.cur === "object") state.cur = s.cur;
+    // mirror to localStorage as an offline cache
+    saveRate(state.rate); saveUsd(state.usd);
+    saveOverrides(state.overrides); saveCur(state.cur);
+    rateInput.value = state.rate;
+    usdInput.value = state.usd;
+    if (state.data) render();
+  } catch {}
+}
+
+let pushTimer = null;
+function pushSettings() {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    fetch("/api/settings", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rate: state.rate,
+        usd: state.usd,
+        overrides: state.overrides,
+        cur: state.cur,
+      }),
+    }).catch(() => {});
+  }, 400);
 }
 
 async function load() {
@@ -419,12 +458,14 @@ rateInput.oninput = () => {
   const v = Number(rateInput.value);
   state.rate = Number.isFinite(v) && v >= 0 ? v : 0;
   saveRate(state.rate);
+  pushSettings();
   render();
 };
 usdInput.oninput = () => {
   const v = Number(usdInput.value);
   state.usd = Number.isFinite(v) && v > 0 ? v : 0;
   saveUsd(state.usd);
+  pushSettings();
   updateTotalEarned();
 };
 const sortBtns = document.querySelectorAll(".sort .pillbtn");
@@ -436,4 +477,5 @@ sortBtns.forEach((btn) => {
   };
 });
 
+syncSettings();
 load();

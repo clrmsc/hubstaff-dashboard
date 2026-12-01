@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readFile, writeFile } from "node:fs/promises";
 import dotenv from "dotenv";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -10,6 +11,7 @@ const { default: express } = await import("express");
 const { getMockDashboard, getMockReport } = await import("./mock.js");
 const { getDashboard, getMonthlyReport } = await import("./hubstaff.js");
 const app = express();
+app.use(express.json({ limit: "256kb" }));
 
 const USE_MOCK = String(process.env.USE_MOCK ?? "true").toLowerCase() !== "false";
 const PORT = Number(process.env.PORT || 3000);
@@ -57,6 +59,48 @@ app.get("/api/report", async (req, res) => {
     console.error("[report] load failed:", err.message);
     if (hit) return res.json({ ...hit.data, stale: true, error: err.message });
     res.status(502).json({ error: err.message });
+  }
+});
+
+// ---- Rate settings, stored on disk so they survive restarts and are shared
+// across every device/kiosk that opens the report (localStorage is per-browser
+// and gets wiped when the kiosk restarts). ----
+const SETTINGS_FILE = path.join(__dirname, ".settings.json");
+const DEFAULT_SETTINGS = { rate: 1000, usd: 90, overrides: {}, cur: {} };
+let settings = { ...DEFAULT_SETTINGS };
+
+try {
+  settings = { ...DEFAULT_SETTINGS, ...JSON.parse(await readFile(SETTINGS_FILE, "utf8")) };
+} catch {
+  /* no settings file yet — use defaults */
+}
+
+function sanitizeSettings(body) {
+  const s = { ...DEFAULT_SETTINGS };
+  if (body && typeof body === "object") {
+    if (Number.isFinite(body.rate) && body.rate >= 0) s.rate = body.rate;
+    if (Number.isFinite(body.usd) && body.usd > 0) s.usd = body.usd;
+    if (body.overrides && typeof body.overrides === "object") {
+      for (const [k, v] of Object.entries(body.overrides))
+        if (Number.isFinite(v) && v >= 0) s.overrides[k] = v;
+    }
+    if (body.cur && typeof body.cur === "object") {
+      for (const [k, v] of Object.entries(body.cur)) if (v === "USD") s.cur[k] = "USD";
+    }
+  }
+  return s;
+}
+
+app.get("/api/settings", (req, res) => res.json(settings));
+
+app.put("/api/settings", async (req, res) => {
+  settings = sanitizeSettings(req.body);
+  try {
+    await writeFile(SETTINGS_FILE, JSON.stringify(settings, null, 2));
+    res.json(settings);
+  } catch (err) {
+    console.error("[settings] save failed:", err.message);
+    res.status(500).json({ error: err.message });
   }
 });
 

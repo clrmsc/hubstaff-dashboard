@@ -315,7 +315,7 @@ body {
 .rthead,
 .rrow {
   display: grid;
-  grid-template-columns: 28px minmax(110px, 160px) 1fr 100px 50px 40px 96px;
+  grid-template-columns: 28px minmax(100px, 150px) 1fr 92px 46px 36px 78px 92px;
   align-items: center;
   gap: 10px;
   padding: 0 18px;
@@ -323,6 +323,27 @@ body {
 .earned {
   font-weight: 600;
   white-space: nowrap;
+}
+.rate-cell {
+  min-width: 0;
+}
+.row-rate {
+  width: 66px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.row-rate.from-hub {
+  border-color: rgba(46, 168, 168, 0.55);
+}
+/* hide number spinners */
+.rate-input::-webkit-outer-spin-button,
+.rate-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.rate-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* hourly-rate input */
@@ -502,9 +523,13 @@ body.report .app {
   }
   body.report .rthead,
   body.report .rrow {
-    grid-template-columns: 44px minmax(170px, 220px) 1fr 150px 72px 54px 130px;
+    grid-template-columns: 44px minmax(160px, 210px) 1fr 140px 66px 48px 104px 130px;
     padding: 0 28px;
     gap: 14px;
+  }
+  body.report .row-rate {
+    width: 84px;
+    font-size: 14px;
   }
   body.report .rate-input {
     width: 90px;

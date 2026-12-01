@@ -48,6 +48,22 @@ function loadRate() {
 function saveRate(v) {
   try { localStorage.setItem(RATE_KEY, String(v)); } catch {}
 }
+
+// Per-person rate overrides (keyed by user id), edited in the table and persisted.
+const OVERRIDES_KEY = "hub_report_rate_overrides";
+function loadOverrides() {
+  try { return JSON.parse(localStorage.getItem(OVERRIDES_KEY)) || {}; } catch { return {}; }
+}
+function saveOverrides(o) {
+  try { localStorage.setItem(OVERRIDES_KEY, JSON.stringify(o)); } catch {}
+}
+// Effective rate: your override wins, else Hubstaff's rate, else the default.
+function rateFor(p) {
+  const ov = state.overrides[p.id];
+  if (Number.isFinite(ov) && ov >= 0) return ov;
+  if (Number.isFinite(p.rate) && p.rate > 0) return p.rate;
+  return state.rate;
+}
 // compact hours for a tiny cell: "6.3" or "10"
 function hCompact(h) {
   if (h <= 0) return "";
@@ -85,7 +101,13 @@ function dayGrid(daily) {
 
 // Default to the previous (last completed) month — e.g. in October it opens September.
 // Use the ‹ › arrows to switch to the current month or further back.
-let state = { month: shiftMonth(thisMonth(), -1), sort: "hours", rate: loadRate(), data: null };
+let state = {
+  month: shiftMonth(thisMonth(), -1),
+  sort: "hours",
+  rate: loadRate(),
+  overrides: loadOverrides(),
+  data: null,
+};
 
 const rateInput = document.getElementById("rate");
 rateInput.value = state.rate;
@@ -113,11 +135,13 @@ function render() {
     ? Math.round(people.reduce((s, p) => s + p.activity * p.hours, 0) / (totalHours || 1))
     : 0;
   summaryEl.innerHTML = "";
+  const earnedTile = tile(fmtMoney(people.reduce((s, p) => s + p.hours * rateFor(p), 0)), "total earned");
+  earnedTile.querySelector(".tval").id = "total-earned-val";
   summaryEl.append(
     tile(people.length, "people"),
     tile(fmtHours(totalHours), "total hours"),
     tile(avgAct + "%", "avg activity"),
-    tile(fmtMoney(totalHours * state.rate), "total earned")
+    earnedTile
   );
 
   // day-number header above the grid
@@ -144,6 +168,13 @@ function render() {
   updatedEl.textContent =
     "Updated " + t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
     (d.source === "mock" ? " · demo data" : "") + (d.stale ? " · stale" : "");
+}
+
+function updateTotalEarned() {
+  const el = document.getElementById("total-earned-val");
+  if (!el || !state.data) return;
+  const ppl = state.data.people || [];
+  el.textContent = fmtMoney(ppl.reduce((s, p) => s + p.hours * rateFor(p), 0));
 }
 
 function tile(value, label) {
@@ -205,9 +236,30 @@ function row(p, rank, maxH) {
 
   const earnedCell = document.createElement("div");
   earnedCell.className = "col-num earned";
-  earnedCell.textContent = fmtMoney(p.hours * state.rate);
 
-  r.append(rk, member, dayGrid(p.daily || []), hoursCell, actCell, daysCell, earnedCell);
+  // per-person rate input (seeded from Hubstaff / override / default)
+  const rateCell = document.createElement("div");
+  rateCell.className = "col-num rate-cell";
+  const inp = document.createElement("input");
+  inp.type = "number";
+  inp.min = "0";
+  inp.step = "50";
+  inp.className = "rate-input row-rate" + (Number.isFinite(p.rate) && p.rate > 0 ? " from-hub" : "");
+  inp.value = rateFor(p);
+  inp.title = Number.isFinite(p.rate) && p.rate > 0 ? "From Hubstaff — edit to override" : "Default rate — edit to set";
+  const applyEarned = () => { earnedCell.textContent = fmtMoney(p.hours * rateFor(p)); };
+  inp.oninput = () => {
+    const v = Number(inp.value);
+    if (inp.value === "" || !Number.isFinite(v)) delete state.overrides[p.id];
+    else state.overrides[p.id] = v;
+    saveOverrides(state.overrides);
+    applyEarned();
+    updateTotalEarned();
+  };
+  rateCell.appendChild(inp);
+  applyEarned();
+
+  r.append(rk, member, dayGrid(p.daily || []), hoursCell, actCell, daysCell, rateCell, earnedCell);
   return r;
 }
 
